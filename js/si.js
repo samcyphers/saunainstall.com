@@ -78,6 +78,8 @@
   }
   function rest(path, opts) { return authed("/rest/v1/" + path, opts); }
   function rpc(fn, args) { return rest("rpc/" + fn, { method: "POST", body: args || {} }); }
+  // Public list of open projects (no login): sauna type, place, install date, bid count
+  function publicProjects() { return http("/rest/v1/rpc/public_projects", { method: "POST", body: {}, headers: { Authorization: "Bearer " + KEY } }); }
 
   // ---------- friendly errors ----------
   function friendly(e) {
@@ -259,16 +261,30 @@
   }
 
   // ---------- homeowner ----------
+  function projectFields(f) {
+    return { sauna_type: f.type || null, brand: f.make || null, model: f.model || null, capacity: f.seats || null,
+      power: f.power || null, needs_electrician: !!f.elec, install_date: f.date || null, notes: f.notes || null, city: f.city, zip: f.pzip };
+  }
   async function createProject(f) {
     var s = await session();
-    var rows = await rest("projects", { method: "POST", headers: { Prefer: "return=representation" }, body: {
-      owner_id: s.user.id, sauna_type: f.type || null, brand: f.make || null, model: f.model || null, capacity: f.seats || null,
-      power: f.power || null, needs_electrician: !!f.elec, install_date: f.date || null, notes: f.notes || null, city: f.city, zip: f.pzip } });
+    var rows = await rest("projects", { method: "POST", headers: { Prefer: "return=representation" }, body: Object.assign({ owner_id: s.user.id }, projectFields(f)) });
     return rows[0];
   }
-  async function myProject() {
+  // Edit an existing project (allowed while it's still open for proposals)
+  async function updateProject(id, f) {
+    var rows = await rest("projects?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=representation" }, body: projectFields(f) });
+    if (!rows || !rows.length) throw SIError("This project can't be edited after you've hired an installer.", "user");
+    return rows[0];
+  }
+  // All of the homeowner's projects (one account can list many, e.g. a spa with several saunas)
+  async function myProjects() {
     var s = await session();
-    var rows = await rest("projects?select=*&owner_id=eq." + s.user.id + "&status=neq.cancelled&order=created_at.desc&limit=1");
+    return rest("projects?select=id,sauna_type,brand,model,city,zip,status,install_date,created_at,bid_count&owner_id=eq." + s.user.id + "&status=neq.cancelled&order=created_at.desc");
+  }
+  async function myProject(id) {
+    var s = await session();
+    var rows = await rest("projects?select=*&owner_id=eq." + s.user.id + "&status=neq.cancelled" + (id ? "&id=eq." + id : "") + "&order=created_at.desc&limit=1");
+    if (!rows.length && id) rows = await rest("projects?select=*&owner_id=eq." + s.user.id + "&status=neq.cancelled&order=created_at.desc&limit=1");
     var p = rows[0];
     if (!p) return null;
     var bids = await rest("bids?select=id,amount,start_date,note,status,created_at,contractor_id,contractor:contractors(business_name,city,state)&project_id=eq." + p.id + "&status=neq.withdrawn&order=created_at.asc");
@@ -424,7 +440,7 @@
     me: me, role: activeRole, isActive: isActive, friendly: friendly, wantsLogin: wantsLogin,
     startCheckout: startCheckout, openBillingPortal: openBillingPortal, waitForMembership: waitForMembership,
     openProjects: openProjects, sendBid: sendBid, myBids: myBids, saveServiceAreas: saveServiceAreas,
-    createProject: createProject, myProject: myProject, acceptBid: acceptBid, declineBid: declineBid, completeAndReview: completeAndReview,
+    createProject: createProject, updateProject: updateProject, myProjects: myProjects, myProject: myProject, publicProjects: publicProjects, acceptBid: acceptBid, declineBid: declineBid, completeAndReview: completeAndReview,
     longDate: longDate, ago: ago,
     payJob: payJob, payoutSetup: payoutSetup, payoutDashboard: payoutDashboard, payoutStatus: payoutStatus,
     estimateFees: estimateFees, money: money, adminList: adminList, adminAct: adminAct

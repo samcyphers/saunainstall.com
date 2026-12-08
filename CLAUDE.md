@@ -9,6 +9,8 @@ A static marketing + flow prototype for saunainstall.com, a marketplace connecti
 - `contractors.html` — contractor flow (served at `/contractors`): pricing ($24.99/mo, first month free, unlimited bids) → sign-up → find projects by zip/city → payment (Stripe Checkout) → bid on project → contractor login (`#login`) → dashboard
 - `privacy.html`, `terms.html` — Privacy Policy and Terms of Service for Sauna Install LLC (served at `/privacy` and `/terms`). Plain static pages (not design-tool bundles); keep in sync with the Google Docs drafts in the saunainstall-site Drive folder.
 - `team.html` — staff page (served at `/team`, not linked anywhere on the site, noindex) for held job payments: release, hold, cancel & refund. Only emails in the Supabase table `private.admin_emails` (info@saunainstall.com) can use it.
+- `projects.html` — public list of open projects (served at `/projects`): sauna type, city/state/ZIP, install date and bid count only, filterable by ZIP/state, install date and sauna type. No login needed; contractors sign up to bid. Data from the Supabase function `public_projects()`.
+- `resources.html` — Resources section (served at `/resources`, linked in every header) for future guides and blog posts.
 - `support.html` — customer support page (served at `/support`); its URL is the customer support URL given to Stripe.
 - `images/` — site photos. Must be deployed; the homepage "What we install" cards load from `/images/`.
 - `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` — site icons (the diamond logo). Every page's `<head>` links them; after a design-tool re-export, re-add the icon `<link>` tags (browsers still fall back to `/favicon.ico`).
@@ -48,7 +50,15 @@ The user will download a new version of the three `.html` files from the design 
   python3 tools/wire-payments.py homeowner /tmp/h.new.html /tmp/h.pay.html && python3 tools/repack.py list-project.html /tmp/h.pay.html
   python3 tools/wire-payments.py index /tmp/i.new.html /tmp/i.pay.html && python3 tools/repack.py index.html /tmp/i.pay.html
   ```
-  Both scripts report any edit that no longer matches the new design; fix those before publishing.
+  Then the site-wide changes (no eyebrows, no arrows in calls to action, blank form fields, Resources in the header, links to /projects, homeowner multi-project dashboard):
+  ```
+  python3 tools/wire-site.py contractors /tmp/c.pay.html /tmp/c.site.html && python3 tools/repack.py contractors.html /tmp/c.site.html
+  python3 tools/wire-site.py homeowner /tmp/h.pay.html /tmp/h.site.html && python3 tools/repack.py list-project.html /tmp/h.site.html
+  python3 tools/wire-site.py index /tmp/i.pay.html /tmp/i.site.html && python3 tools/repack.py index.html /tmp/i.site.html
+  ```
+  All three scripts report any edit that no longer matches the new design; fix those before publishing.
+- Design rules for new pages and edits: no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
+- Homeowners can list many projects on one account (e.g. a spa with several saunas): the dashboard shows a project switcher when there is more than one, "List another project" starts a blank listing, and "Edit project details" updates the same project.
 
 ## Job payments (Stripe Connect)
 - Homeowners pay the accepted bid price through saunainstall when they hire (bank account shown first as recommended, or card) — Supabase edge function `job-payments` (action `pay`) creates a Stripe Checkout Session; payment state lives in the `payments` table.
