@@ -4,7 +4,7 @@
 Usage: python3 tools/wire-site.py contractors|homeowner|index <in.html> <out.html>
 
 All pages:
-  - no eyebrows (the small uppercase labels above headings, and "Step 01" / "Step 1 of 3" labels)
+  - no eyebrows (the small uppercase labels above headings, and "Step 1 of 3" labels); the "STEP 01-03" labels in How it works stay
   - no arrows inside calls to action
   - form fields start blank (no example placeholders)
   - "Resources" in the header (desktop and phone)
@@ -64,8 +64,6 @@ n_eyebrow = 0
 n_eyebrow += mrep_re(r'[ \t]*<span style="[^"]*letter-spacing: \.14em; text-transform: uppercase[^"]*">(?:<span style="[^"]*"></span>)?[^<]*</span>\s*\n', "")
 # any other small uppercase label sitting directly on top of a heading ("STEP 1 OF 3", "BID PROCESS", "PROJECT PROCESS")
 n_eyebrow += mrep_re(r'[ \t]*<(span|div|p) style="[^"]*text-transform: uppercase[^"]*">[^<]*</\1>\s*\n(?=\s*<h[123])', "")
-# "STEP 01" labels on the homepage step cards
-n_eyebrow += mrep_re(r'[ \t]*<div style="[^"]*letter-spacing: \.1em; color: #8A5424;">STEP 0\d</div>\s*\n', "")
 
 # ---------- arrows in calls to action ----------
 ARROW = r'(?:[^"]*l5 5-5 5|[^"]*l-5 5 5 5|M10 4v12M5 11l5 5 5-5)'
@@ -76,8 +74,9 @@ n_arrow += mrep_re(r'\s*(?:→|&rarr;)', "")
 n_ph = mrep_re(r'\s+placeholder="[^"]*"', "")
 
 # ---------- header: Resources ----------
-NAVLINK = '<a href="/resources" style="font-size: 15.5px; font-weight: 500; color: #6B6253; white-space: nowrap;" style-hover="color: #272019;">Resources</a>'
+NAVLINK = '<a href="/projects" style="font-size: 15.5px; font-weight: 500; color: #6B6253; white-space: nowrap;" style-hover="color: #272019;">Open projects</a>\n        ' + '<a href="/resources" style="font-size: 15.5px; font-weight: 500; color: #6B6253; white-space: nowrap;" style-hover="color: #272019;">Resources</a>'
 n_nav = mrep_re(r'(<nav data-m="hide"[^>]*>.*?>For contractors</a>)(\s*\n\s*</nav>)', r'\1\n        ' + NAVLINK + r'\2')
+mrep_re(r'(<nav data-m="hide" style="display: flex; align-items: center; gap: )22px;', r'\g<1>16px;')   # room for Open projects + Resources
 n_mob = mrep_re(r'<details data-m="mshow" style="display: none; position: relative; margin-left: auto;">',
                 '<a href="/resources" data-m="mshow" data-si-res="" style="display: none; margin-left: auto; padding: 10px 2px; font-size: 14.5px; font-weight: 600; color: #272019; white-space: nowrap;">Resources</a>\n      '
                 '<details data-m="mshow" style="display: none; position: relative; margin-left: 4px;">')
@@ -85,7 +84,9 @@ PHONE_CSS = ('<style id="si-phone-header">@media (max-width:760px){header [data-
              'header details[data-m~="mshow"] summary{padding:0 10px!important}'
              # no room on a phone for Resources next to "My proposals / Log out", or on very narrow phones: it stays in the footer
              'header:has([data-si-added]) a[data-si-res]{display:none!important}}'
-             '@media (max-width:359px){header a[data-si-res]{display:none!important}}</style>')
+             '@media (max-width:359px){header a[data-si-res]{display:none!important}}'
+             # narrow laptops/tablets: when the header wraps, keep the log-in buttons on the right
+             '@media (min-width:761px){header [data-m~="wrap"] > div[data-m~="hide"]{margin-left:auto}}</style>')
 if 'id="si-phone-header"' not in markup:
     i = markup.find('</style>')
     if i == -1:
@@ -108,13 +109,12 @@ if kind in ("contractors", "homeowner"):
          '<a href="/resources" style="color: #C2B49B;" style-hover="color: #FCF8F1;">Resources</a>\n        <a href="/support" style="color: #C2B49B;" style-hover="color: #FCF8F1;">Support</a>')
 
 if kind == "contractors":
-    # pricing card: a second button to browse open projects before signing up
-    n = 0
-    def add_browse(m):
-        return m.group(0) + ('\n              <a href="/projects" style="width: 100%; margin-top: 10px; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; font-size: 16px; font-weight: 600; border-radius: 11px; border: 1px solid #D8C8AF; padding: 14px 24px; background: transparent; color: #272019;" style-hover="background: #F4ECE0; color: #8A5424;">See open projects</a>')
-    markup, n = re.subn(r'<a href="#signup-form" style="width: 100%; margin-top: 22px;[^>]*>\s*Start my free month\s*</a>', add_browse, markup, count=1, flags=re.S)
+    # hero: a prominent button to browse open projects before signing up
+    n = mrep_re(r'(Cancel any time — no contract, no commission on your work</span></div>\s*</div>)',
+                r'\1\n              <a href="/projects" style="margin-top: 28px; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; font-size: 17px; font-weight: 700; border-radius: 11px; padding: 15px 26px; background: #E8B23A; color: #272019; min-height: 52px;" style-hover="background: #DBA32B; color: #272019;">See open projects</a>'
+                r'\n              <p style="font-size: 14.5px; color: #C9BCA7; margin: 10px 0 0;">Browse current sauna projects for free. Sign up when you’re ready to bid.</p>')
     if n != 1:
-        misses.append("contractor pricing card: browse button not added")
+        misses.append(f"contractor hero: browse button matched {n}x")
 
 elif kind == "homeowner":
     # project switcher on the dashboard (shown when the account has more than one project)
