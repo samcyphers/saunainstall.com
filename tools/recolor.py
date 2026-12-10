@@ -42,6 +42,9 @@ def recolor(text, pal):
     text = re.sub(r"#[0-9A-Fa-f]{6}\b", lambda m: table.get(m.group(0).upper(), m.group(0)), text)
     r, g, b = p["shadow"]
     text = re.sub(r"rgba\(\s*42\s*,\s*34\s*,\s*25\s*,", "rgba(%d,%d,%d," % (r, g, b), text)
+    rgb = lambda h: "%d,%d,%d" % tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+    for old, role in [((252, 248, 241), "bg"), ((255, 253, 249), "card"), ((138, 84, 36), "primary"), ((33, 27, 20), "darkest")]:
+        text = re.sub(r"rgba\(\s*%d\s*,\s*%d\s*,\s*%d\s*," % old, "rgba(%s," % rgb(p[role]), text)
     return text
 
 if __name__ == "__main__":

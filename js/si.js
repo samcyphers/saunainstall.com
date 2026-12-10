@@ -249,13 +249,13 @@
       var releaseOn = pay && pay.auto_release_on ? longDate(pay.auto_release_on) : "";
       if (pay && pay.status === "succeeded" && pay.transfer_id) { status = "Paid"; payoutText = "Payout " + money(pay.transfer_cents / 100) + " sent"; payoutFg = "#3E7A4E"; note = "Paid. Stripe fee " + money((pay.stripe_fee_cents || 0) / 100) + " deducted."; }
       else if (pay && pay.status === "succeeded" && pay.on_hold) { payoutText = "Payment on hold"; payoutFg = "#C0492F"; note = "saunainstall is holding this payment while we look into an issue. We'll be in touch, or contact support."; }
-      else if (pay && pay.status === "succeeded" && pay.release_requested_at) { payoutText = "Released · payout pending"; payoutFg = "#B07C1E"; note = "The payment was released to you. Set up payouts so we can send it to your bank."; }
+      else if (pay && pay.status === "succeeded" && pay.release_requested_at) { payoutText = "Released · payout pending"; payoutFg = "#C9661D"; note = "The payment was released to you. Set up payouts so we can send it to your bank."; }
       else if (pay && pay.status === "succeeded") { payoutText = "Payment secured · held"; payoutFg = "#3E7A4E"; note = "The homeowner paid. You're good to start. saunainstall holds the payment until the homeowner rates your work" + (releaseOn ? ", or automatically on " + releaseOn + "." : "."); }
-      else if (pay && pay.status === "processing") { payoutText = "Homeowner bank payment clearing"; payoutFg = "#B07C1E"; note = "The homeowner paid by bank. It takes about 4 business days to clear. Wait for the “Payment secured” email before you start."; }
+      else if (pay && pay.status === "processing") { payoutText = "Homeowner bank payment clearing"; payoutFg = "#C9661D"; note = "The homeowner paid by bank. It takes about 4 business days to clear. Wait for the “Payment secured” email before you start."; }
       else if (pay && pay.status === "failed") { payoutText = "Homeowner payment failed"; payoutFg = "#C0492F"; note = "The homeowner's payment didn't go through. Don't start until it's secured."; }
       else if (pay && pay.status === "refunded") { status = "Declined"; payoutText = "Cancelled · refunded"; payoutFg = "#C0492F"; note = "This job was cancelled and the homeowner was refunded."; }
       else if (pay && pay.status === "disputed") { payoutText = "Payment disputed"; payoutFg = "#C0492F"; }
-      else if (hired) { payoutText = "Awaiting homeowner payment"; payoutFg = "#B07C1E"; note = "You were hired. Schedule with the homeowner, and start once their payment is secured. We'll email you."; }
+      else if (hired) { payoutText = "Awaiting homeowner payment"; payoutFg = "#C9661D"; note = "You were hired. Schedule with the homeowner, and start once their payment is secured. We'll email you."; }
       var name = p.model && p.model !== "Other / not listed" ? p.model : (p.sauna_type || "Sauna");
       return { id: b.id, title: name + " install", meta: place(p.city, p.zip) + " · sent " + ago(b.created_at), amount: Number(b.amount), start: shortDate(b.start_date), status: status, note: note, payoutText: payoutText, payoutFg: payoutFg };
     });
@@ -326,7 +326,7 @@
   var LOGIN_TEXT = /^(sauna owner log in|contractor log in|my proposals|my bids)$/i;
   function activeRole() { return load() ? getRole() : null; }
   var decorating = false;
-  var LOGOUT_STYLE = "background:none;border:0;padding:8px 4px;margin:0 2px;font:inherit;font-size:13.5px;font-weight:600;color:#6B6253;" +
+  var LOGOUT_STYLE = "background:none;border:0;padding:8px 4px;margin:0 2px;font:inherit;font-size:13.5px;font-weight:600;color:#576273;" +
     "text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap;align-self:center;";
   function logoutButton(role) {
     var b = document.createElement("button");

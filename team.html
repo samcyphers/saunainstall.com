@@ -10,34 +10,34 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
   *{box-sizing:border-box}
-  body{margin:0;background:#FCF8F1;color:#272019;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #E4D8C5;background:#FFFDF9}
-  .logo{font-weight:800;font-size:19px;letter-spacing:-.01em;color:#272019;text-decoration:none}.logo span{color:#8A5424}
+  body{margin:0;background:#F5F7FA;color:#121A26;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #DBE2EA;background:#FFFFFF}
+  .logo{font-weight:800;font-size:19px;letter-spacing:-.01em;color:#121A26;text-decoration:none}.logo span{color:#1D4F7C}
   main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
   h1{font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
-  .muted{color:#8A8071}
-  .card{background:#FFFDF9;border:1px solid #E4D8C5;border-radius:16px;padding:18px 20px}
+  .muted{color:#7B8595}
+  .card{background:#FFFFFF;border:1px solid #DBE2EA;border-radius:16px;padding:18px 20px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
-  .stat .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A8071}
+  .stat .k{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7B8595}
   .stat .v{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:4px}
-  .warn{background:#FBEFD9;border:1px solid #E9CF9F;color:#6B4A12;border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:14px}
+  .warn{background:#D9E4F0;border:1px solid #F2B07E;color:#6B4A12;border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:14px}
   .err{color:#C0492F;font-weight:600;font-size:14px;margin-top:10px}
-  .pay{display:grid;grid-template-columns:1.4fr 1fr auto;gap:14px;align-items:start;padding:16px 0;border-top:1px solid #F0E6D6}
+  .pay{display:grid;grid-template-columns:1.4fr 1fr auto;gap:14px;align-items:start;padding:16px 0;border-top:1px solid #E5EAF0}
   .pay:first-child{border-top:0}
-  .pill{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid #E4D8C5;background:#F4ECE0;color:#8A8071}
-  .pill.ok{color:#3E7A4E;background:#E9F1EA;border-color:#CFE3D3}.pill.warn{color:#8A5A12;background:#FBEFD9;border-color:#E9CF9F}.pill.bad{color:#C0492F;background:#F8E5E0;border-color:#EDC6BC}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid #DBE2EA;background:#E6EDF5;color:#7B8595}
+  .pill.ok{color:#3E7A4E;background:#E9F1EA;border-color:#CFE3D3}.pill.warn{color:#8A5A12;background:#D9E4F0;border-color:#F2B07E}.pill.bad{color:#C0492F;background:#F8E5E0;border-color:#EDC6BC}
   .amt{font-size:20px;font-weight:800;letter-spacing:-.02em}
   .actions{display:flex;flex-direction:column;gap:8px;min-width:170px}
-  button{font:inherit;font-weight:600;font-size:14px;border-radius:10px;padding:10px 14px;min-height:42px;cursor:pointer;border:1px solid #D8C8AF;background:#FFFDF9;color:#272019}
-  button.primary{background:#8A5424;border-color:#8A5424;color:#fff}
+  button{font:inherit;font-weight:600;font-size:14px;border-radius:10px;padding:10px 14px;min-height:42px;cursor:pointer;border:1px solid #C5D0DC;background:#FFFFFF;color:#121A26}
+  button.primary{background:#1D4F7C;border-color:#1D4F7C;color:#fff}
   button.danger{color:#C0492F;border-color:#EDC6BC}
   button:disabled{opacity:.5;cursor:default}
-  input{font:inherit;font-size:16px;width:100%;padding:12px 13px;border:1px solid #E4D8C5;border-radius:10px;background:#FCF8F1;margin-top:6px}
+  input{font:inherit;font-size:16px;width:100%;padding:12px 13px;border:1px solid #DBE2EA;border-radius:10px;background:#F5F7FA;margin-top:6px}
   label{display:block;font-size:13.5px;font-weight:600;margin-top:14px}
   .login{max-width:420px;margin:40px auto}
   .filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
   .filters button{min-height:36px;padding:6px 12px;font-size:13.5px}
-  .filters button.on{background:#272019;color:#fff;border-color:#272019}
+  .filters button.on{background:#121A26;color:#fff;border-color:#121A26}
   small{font-size:13px}
   @media (max-width:760px){.stats{grid-template-columns:1fr 1fr}.pay{grid-template-columns:1fr}.actions{flex-direction:row;flex-wrap:wrap}.actions button{flex:1 1 140px}}
 </style>
@@ -52,8 +52,8 @@
     <label>Password<input id="pass" type="password" autocomplete="current-password"></label>
     <button class="primary" id="go" style="width:100%;margin-top:18px">Log in</button>
     <div class="err" id="loginErr"></div>
-    <p style="margin:18px 0 0;font-size:14px" class="muted">First time? <a href="#" id="create" style="color:#8A5424">Create the admin password</a> for this email. We'll email a confirmation link.</p>
-    <p style="margin:8px 0 0;font-size:14px" class="muted"><a href="/reset-password?for=admin" style="color:#8A5424">Forgot password?</a></p>
+    <p style="margin:18px 0 0;font-size:14px" class="muted">First time? <a href="#" id="create" style="color:#1D4F7C">Create the admin password</a> for this email. We'll email a confirmation link.</p>
+    <p style="margin:8px 0 0;font-size:14px" class="muted"><a href="/reset-password?for=admin" style="color:#1D4F7C">Forgot password?</a></p>
   </section>
 
   <section id="app" hidden>

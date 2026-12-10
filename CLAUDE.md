@@ -62,10 +62,16 @@ The user will download a new version of the three `.html` files from the design 
   ```
   python3 tools/wire-auth.py contractors /tmp/c.site.html /tmp/c.auth.html && python3 tools/repack.py contractors.html /tmp/c.auth.html
   python3 tools/wire-auth.py homeowner /tmp/h.site.html /tmp/h.auth.html && python3 tools/repack.py list-project.html /tmp/h.auth.html
+  python3 tools/unpack.py index.html /tmp/i.x.html && python3 tools/wire-home.py /tmp/i.x.html /tmp/i.home.html && python3 tools/repack.py index.html /tmp/i.home.html
   python3 tools/wire-seo.py index index.html && python3 tools/wire-seo.py contractors contractors.html && python3 tools/wire-seo.py homeowner list-project.html
   ```
+  Last, the brand colors (Lake palette, chosen Dec 2026), on every exported bundle:
+  ```
+  for f in index.html contractors.html list-project.html; do python3 tools/recolor.py lake $f $f.tmp && mv $f.tmp $f; done
+  ```
   All these scripts report any edit that no longer matches the new design; fix those before publishing.
-- `tools/recolor.py <pine|lake|ember> in out` swaps the whole site palette (brand-color proposal, not applied yet).
+- Brand colors: the Lake palette (deep blue #1D4F7C, orange #F08A3C, ink #121A26, ground #F5F7FA), chosen to look distinct from Sun Valley Saunas. `tools/recolor.py lake in out` maps the design tool's original wood palette to it; new plain pages use the Lake colors directly. Icons (favicon, app icons) are Lake blue.
+- `tools/wire-home.py`: homepage hero shows no rating or install-count stats; the brand row lists the brands our installers assemble (`BRANDS` in the script; text names until logo files are on hand).
 - Design rules for new pages and edits: no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
 - Homeowners can list many projects on one account (e.g. a spa with several saunas): the dashboard shows a project switcher when there is more than one, "List another project" starts a blank listing, and "Edit project details" updates the same project.
 
