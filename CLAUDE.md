@@ -11,6 +11,8 @@ A static marketing + flow prototype for saunainstall.com, a marketplace connecti
 - `team.html` — staff page (served at `/team`, not linked anywhere on the site, noindex) for held job payments: release, hold, cancel & refund. Only emails in the Supabase table `private.admin_emails` (info@saunainstall.com) can use it.
 - `projects.html` — public list of open projects (served at `/projects`): sauna type, city/state/ZIP, install date and bid count only, filterable by ZIP/state, install date and sauna type. No login needed; contractors sign up to bid. Data from the Supabase function `public_projects()`.
 - `resources.html` — Resources section (served at `/resources`, linked in every header) for future guides and blog posts.
+- `reset-password.html` — password reset (served at `/reset-password`, noindex): asks for an email and sends a Supabase recovery link; the link opens this page to choose a new password. `?for=contractor|owner|admin` sets where "Log in" goes. `js/si.js` forwards recovery links that land on other pages here.
+- `robots.txt`, `sitemap.xml` — search engine files (keep the sitemap in step with public pages).
 - `support.html` — customer support page (served at `/support`); its URL is the customer support URL given to Stripe.
 - `images/` — site photos. Must be deployed; the homepage "What we install" cards load from `/images/`.
 - `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` — site icons (the diamond logo). Every page's `<head>` links them; after a design-tool re-export, re-add the icon `<link>` tags (browsers still fall back to `/favicon.ico`).
@@ -56,7 +58,14 @@ The user will download a new version of the three `.html` files from the design 
   python3 tools/wire-site.py homeowner /tmp/h.pay.html /tmp/h.site.html && python3 tools/repack.py list-project.html /tmp/h.site.html
   python3 tools/wire-site.py index /tmp/i.pay.html /tmp/i.site.html && python3 tools/repack.py index.html /tmp/i.site.html
   ```
-  All three scripts report any edit that no longer matches the new design; fix those before publishing.
+  Then the forgot-password links and the page titles / share tags:
+  ```
+  python3 tools/wire-auth.py contractors /tmp/c.site.html /tmp/c.auth.html && python3 tools/repack.py contractors.html /tmp/c.auth.html
+  python3 tools/wire-auth.py homeowner /tmp/h.site.html /tmp/h.auth.html && python3 tools/repack.py list-project.html /tmp/h.auth.html
+  python3 tools/wire-seo.py index index.html && python3 tools/wire-seo.py contractors contractors.html && python3 tools/wire-seo.py homeowner list-project.html
+  ```
+  All these scripts report any edit that no longer matches the new design; fix those before publishing.
+- `tools/recolor.py <pine|lake|ember> in out` swaps the whole site palette (brand-color proposal, not applied yet).
 - Design rules for new pages and edits: no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
 - Homeowners can list many projects on one account (e.g. a spa with several saunas): the dashboard shows a project switcher when there is more than one, "List another project" starts a blank listing, and "Edit project details" updates the same project.
 
@@ -71,4 +80,3 @@ The user will download a new version of the three `.html` files from the design 
 
 ## Current limitations
 - Marketplace emails are sent by the Supabase edge function `notify` through Resend (from notifications@saunainstall.com), triggered by database changes to `bids`: new proposal → homeowner; accepted → contractor (with homeowner contact); declined / not selected → contractor. Auth emails (sign-up confirmation, password reset) go through Resend SMTP configured in Supabase.
-- No password-reset link yet.

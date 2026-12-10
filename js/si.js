@@ -12,6 +12,11 @@
   (function () {
     try {
       var h = window.location.hash || "";
+      // Password-reset links belong on /reset-password (Supabase may send them to the homepage)
+      if (/type=recovery/.test(h) && !/\/reset-password/.test(window.location.pathname)) {
+        window.location.replace("/reset-password" + h);
+        return;
+      }
       if (/access_token=|error_code=|type=signup/.test(h)) {
         var q = new URLSearchParams(window.location.search);
         q.set("login", "1");
