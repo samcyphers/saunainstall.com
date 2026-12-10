@@ -64,6 +64,7 @@ The user will download a new version of the three `.html` files from the design 
   python3 tools/wire-auth.py homeowner /tmp/h.site.html /tmp/h.auth.html && python3 tools/repack.py list-project.html /tmp/h.auth.html
   python3 tools/unpack.py index.html /tmp/i.x.html && python3 tools/wire-home.py /tmp/i.x.html /tmp/i.home.html && python3 tools/repack.py index.html /tmp/i.home.html
   python3 tools/wire-seo.py index index.html && python3 tools/wire-seo.py contractors contractors.html && python3 tools/wire-seo.py homeowner list-project.html
+  for p in index:index contractors:contractors homeowner:list-project; do k=${p%%:*}; f=${p#*:}; python3 tools/unpack.py $f.html /tmp/$k.t.html && python3 tools/wire-trust.py $k /tmp/$k.t.html /tmp/$k.u.html && python3 tools/repack.py $f.html /tmp/$k.u.html; done
   ```
   Last, the brand colors (Lake palette, chosen Dec 2026), on every exported bundle:
   ```
@@ -72,7 +73,8 @@ The user will download a new version of the three `.html` files from the design 
   All these scripts report any edit that no longer matches the new design; fix those before publishing.
 - Brand colors: the Lake palette (deep blue #1D4F7C, orange #F08A3C, ink #121A26, ground #F5F7FA), chosen to look distinct from Sun Valley Saunas. `tools/recolor.py lake in out` maps the design tool's original wood palette to it; new plain pages use the Lake colors directly. Icons (favicon, app icons) are Lake blue.
 - `tools/wire-home.py`: homepage hero shows no rating or install-count stats; the brand row lists the brands our installers assemble (`BRANDS` in the script; text names until logo files are on hand).
-- Design rules for new pages and edits: no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
+- `tools/wire-trust.py`: tap-to-call (360) 797-9041 in every header (`PHONE_*` in the script; plain pages have it as `a.call`), no italic serif accents anywhere, and on the homepage the 100% Satisfaction Guarantee card (shield) on the hero photo plus the trust row (guarantee, payment held, licensed/insured/bonded).
+- Design rules for new pages and edits: no italic accent words in headings, no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
 - Homeowners can list many projects on one account (e.g. a spa with several saunas): the dashboard shows a project switcher when there is more than one, "List another project" starts a blank listing, and "Edit project details" updates the same project.
 
 ## Job payments (Stripe Connect)
