@@ -108,6 +108,50 @@ async function guestLinks(email: string) {
     `guest-links-${email}-${Math.floor(Date.now() / 600000)}`);
 }
 
+const PURCHASED: Record<string, string> = { here: "Yes, it's delivered", on_the_way: "Yes, it's on the way", not_yet: "Not yet" };
+const SCOPE: Record<string, string> = { areas: "your service areas", region: "your region", state: "your state", all: "the US" };
+
+// New project is live: email every installer whose alert area covers it (Resend batch, 100 per call)
+async function projectAlert(projectId: string) {
+  const { data: project } = await admin.from("projects").select("*").eq("id", projectId).single();
+  if (!project || project.status !== "open") return { skipped: "not open" };
+  const { data: rows, error } = await admin.rpc("alert_recipients", { p_project: projectId });
+  if (error) throw new Error("recipients: " + error.message);
+  const list = (rows || []).filter((r: any) => r.email && !/\.(invalid|test)$/i.test(r.email));
+  if (!list.length) return { sent: 0, matched: (rows || []).length };
+  const job = projName(project);
+  const where = [project.city, project.zip].filter(Boolean).join(", ");
+  const facts: [string, string][] = [["Sauna", esc(project.sauna_type || "Not listed")], ["Model", esc([project.brand, project.model].filter(Boolean).join(" ") || "Not chosen yet")],
+    ["Sauna purchased", esc(PURCHASED[project.sauna_purchased] || "Not given")], ["Size", esc([project.capacity, project.power].filter(Boolean).join(" · ") || "Not listed")],
+    ["Electrician", project.needs_electrician ? "Needed" : "Not needed"], ["Install date", day(project.install_date)], ["Location", esc(where)]];
+  const mails = list.map((r: any) => {
+    const off = `${SITE}/alerts-off?t=${r.token}`;
+    const intro = `Hi ${esc(r.first_name || r.business_name || "there")}, a homeowner near ${esc(where)} just posted a sauna install.` +
+      (r.active ? " Send a fixed-price proposal while it's fresh." : " Start your free month to send a proposal. Unlimited bids, $24.99 a month after that.");
+    return {
+      from: FROM, to: [r.email], reply_to: SUPPORT,
+      subject: `New sauna project in ${project.city || project.zip}: ${job}`,
+      html: layout("New project near you.", intro, facts,
+        r.active ? ["View & bid", `${SITE}/contractors?login=1`] : ["Start my free month", `${SITE}/contractors`],
+        `You get these emails because you're a saunainstall installer and this project is in ${SCOPE[r.scope] || "your area"}. Change your alert area on your dashboard, or <a href="${off}" style="color:#7B8595">turn off project alerts</a>.`),
+      headers: { "List-Unsubscribe": `<${off}>` },
+    };
+  });
+  let sent = 0;
+  for (let i = 0; i < mails.length; i += 100) {
+    const chunk = mails.slice(i, i + 100);
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + await secret("resend_api_key"), "Content-Type": "application/json", "Idempotency-Key": `project-alert-${projectId}-${i}` },
+      body: JSON.stringify(chunk),
+    });
+    if (!res.ok) { console.error("Resend batch error", res.status, await res.text()); continue; }
+    sent += chunk.length;
+  }
+  console.log("project alert", projectId, "sent", sent, "of", list.length);
+  return { sent, matched: list.length };
+}
+
 async function loadPayment(paymentId: string) {
   const { data: pay } = await admin.from("payments").select("*").eq("id", paymentId).single();
   if (!pay) throw new Error("payment not found");
@@ -294,6 +338,7 @@ Deno.serve(async (req) => {
       case "dispute_alert": out = await disputeAlert(job.payment_id, job.dispute_status, job.reason); break;
       case "guest_confirm": out = await guestConfirm(job.project_id); break;
       case "guest_links": out = await guestLinks(job.email); break;
+      case "project_alert": out = await projectAlert(job.project_id); break;
       case "test": out = await sample(job.to); break;
       default: return new Response("Unknown job", { status: 400 });
     }

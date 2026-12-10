@@ -260,6 +260,12 @@
       return { id: b.id, title: name + " install", meta: place(p.city, p.zip) + " · sent " + ago(b.created_at), amount: Number(b.amount), start: shortDate(b.start_date), status: status, note: note, payoutText: payoutText, payoutFg: payoutFg };
     });
   }
+  // New-project email alerts: areas | region | state | all | off
+  async function saveAlertScope(scope) {
+    var s = load();
+    if (!s) throw SIError("Please log in again.", "auth");
+    await rest("contractors?id=eq." + s.user.id, { method: "PATCH", body: { alert_scope: scope } });
+  }
   async function saveServiceAreas(list) {
     var s = await session(); if (!s) return;
     await rest("contractors?id=eq." + s.user.id, { method: "PATCH", body: { service_areas: list } });
@@ -510,7 +516,7 @@
     session: session, signUp: signUp, signIn: signIn, signOut: signOut, resetPassword: resetPassword,
     me: me, role: activeRole, isActive: isActive, friendly: friendly, wantsLogin: wantsLogin,
     startCheckout: startCheckout, openBillingPortal: openBillingPortal, waitForMembership: waitForMembership,
-    openProjects: openProjects, sendBid: sendBid, myBids: myBids, saveServiceAreas: saveServiceAreas,
+    openProjects: openProjects, sendBid: sendBid, myBids: myBids, saveServiceAreas: saveServiceAreas, saveAlertScope: saveAlertScope,
     createProject: createProject, updateProject: updateProject, myProjects: myProjects, myProject: myProject, publicProjects: publicProjects, acceptBid: acceptBid, declineBid: declineBid, completeAndReview: completeAndReview,
     guestList: guestList, guestView: guestView, guestDecline: guestDecline, guestRegister: guestRegister, guestLinks: guestLinks, claimGuest: claimGuest,
     longDate: longDate, ago: ago,

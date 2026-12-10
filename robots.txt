@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /team
 Disallow: /reset-password
+Disallow: /alerts-off
 
 Sitemap: https://www.saunainstall.com/sitemap.xml
