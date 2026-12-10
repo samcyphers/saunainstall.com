@@ -30,7 +30,9 @@ ACTIONS = ('button[style*="background: rgb(29, 79, 124)"],a[style*="background: 
            'button[style*="background: rgb(29, 79, 124)"] svg,a[style*="background: rgb(29, 79, 124)"] svg{color:#121A26!important}'
            'a[href="/projects"][style*="background: rgb(240, 138, 60)"]{background:transparent!important;color:#FFFFFF!important;border:1px solid rgba(255,255,255,.4)!important}')
 CARDS = '[data-m~="pad2"]{border-top:6px solid #F08A3C!important;box-shadow:0 20px 44px -26px rgba(18,26,38,.35)!important}'
-CSS = '<style id="si-lake">' + HEADER + ACTIONS + CARDS + '</style>'
+# Phones: footer links wrap instead of running off the screen
+FOOT = '@media (max-width:600px){footer div:has(> a){flex-wrap:wrap;row-gap:10px}}'
+CSS = '<style id="si-lake">' + HEADER + ACTIONS + CARDS + FOOT + '</style>'
 
 t = re.sub(r'<style id="si-lake">.*?</style>', "", t, flags=re.S)
 if "</head>" not in t:

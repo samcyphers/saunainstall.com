@@ -288,6 +288,19 @@
     var s = await session();
     return rest("projects?select=id,sauna_type,brand,model,city,zip,status,install_date,created_at,bid_count&owner_id=eq." + s.user.id + "&status=neq.cancelled&order=created_at.desc");
   }
+  // Proposals for the homeowner dashboard, from bid rows (with contractor), review rows and badge rows
+  function shapeBids(bids, rv, bd) {
+    var stats = {}, badges = {};
+    (rv || []).forEach(function (r) { var x = stats[r.contractor_id] || (stats[r.contractor_id] = { n: 0, sum: 0 }); x.n++; x.sum += r.rating; });
+    (bd || []).forEach(function (r) { (badges[r.contractor_id] || (badges[r.contractor_id] = {}))[r.kind] = true; });
+    return (bids || []).map(function (b) {
+      var c = b.contractor || {}, st = stats[b.contractor_id], bg = badges[b.contractor_id] || {};
+      var rating = st ? (st.sum / st.n).toFixed(1) + " ★ (" + st.n + (st.n === 1 ? " review)" : " reviews)") : "New on saunainstall";
+      return { id: b.id, company: c.business_name || "Independent installer", meta: [place(c.city, "", c.state), rating, "sent " + ago(b.created_at)].filter(Boolean).join(" · "),
+        amount: Number(b.amount), start: shortDate(b.start_date), rating: "", note: b.note || "No additional notes.", status: b.status, contractorId: b.contractor_id,
+        licensed: !!bg.license, insured: !!bg.insurance, bonded: !!bg.bond };
+    });
+  }
   async function myProject(id) {
     var s = await session();
     var rows = await rest("projects?select=*&owner_id=eq." + s.user.id + "&status=neq.cancelled" + (id ? "&id=eq." + id : "") + "&order=created_at.desc&limit=1");
@@ -296,30 +309,37 @@
     if (!p) return null;
     var bids = await rest("bids?select=id,amount,start_date,note,status,created_at,contractor_id,contractor:contractors(business_name,city,state)&project_id=eq." + p.id + "&status=neq.withdrawn&order=created_at.asc");
     var ids = bids.map(function (b) { return b.contractor_id; });
-    var stats = {};
+    var rv = [], bd = [];
     if (ids.length) {
-      var rv = await rest("reviews?select=contractor_id,rating&contractor_id=in.(" + ids.join(",") + ")");
-      rv.forEach(function (r) { var x = stats[r.contractor_id] || (stats[r.contractor_id] = { n: 0, sum: 0 }); x.n++; x.sum += r.rating; });
+      rv = await rest("reviews?select=contractor_id,rating&contractor_id=in.(" + ids.join(",") + ")");
+      try { bd = await rpc("contractor_badges", { p_ids: ids }); } catch (e) {}
     }
-    var badges = {};
-    if (ids.length) {
-      try {
-        var bd = await rpc("contractor_badges", { p_ids: ids });
-        (bd || []).forEach(function (r) { (badges[r.contractor_id] || (badges[r.contractor_id] = {}))[r.kind] = true; });
-      } catch (e) {}
-    }
-    var proposals = bids.map(function (b) {
-      var c = b.contractor || {}, st = stats[b.contractor_id], bg = badges[b.contractor_id] || {};
-      var rating = st ? (st.sum / st.n).toFixed(1) + " ★ (" + st.n + (st.n === 1 ? " review)" : " reviews)") : "New on saunainstall";
-      return { id: b.id, company: c.business_name || "Independent installer", meta: [place(c.city, "", c.state), rating, "sent " + ago(b.created_at)].filter(Boolean).join(" · "),
-        amount: Number(b.amount), start: shortDate(b.start_date), rating: "", note: b.note || "No additional notes.", status: b.status, contractorId: b.contractor_id,
-        licensed: !!bg.license, insured: !!bg.insurance, bonded: !!bg.bond };
-    });
+    var proposals = shapeBids(bids, rv, bd);
     var review = null;
     if (p.status === "completed") { var rr = await rest("reviews?select=rating&project_id=eq." + p.id); review = rr[0] || null; }
     var pays = await rest("payments?select=status,method,amount_cents,transfer_id,auto_release_on,on_hold,release_requested_at&project_id=eq." + p.id);
     return { project: p, proposals: proposals, review: review, payment: pays[0] || null };
   }
+
+  // ---------- projects listed with only an email (function: guest) ----------
+  async function guestFn(body) {
+    try { return await http("/functions/v1/guest", { method: "POST", body: body, headers: { Authorization: "Bearer " + KEY } }); }
+    catch (e) { if (e && e.message && !/^Request failed/.test(e.message)) throw SIError(e.message, "user"); throw e; }
+  }
+  // f = the project form (same fields as createProject); contact = { email, first, last, phone }
+  function guestList(f, contact) { return guestFn(Object.assign({ action: "list", project: f }, contact)); }
+  // Opening the emailed link confirms the email; returns the dashboard data, or { claimed, email } once it's in an account
+  async function guestView(token) {
+    var d = await guestFn({ action: "view", token: token });
+    if (d.claimed) return d;
+    return { project: d.project, proposals: shapeBids(d.bids, d.reviews, d.badges), review: null, payment: null, guest: d.guest };
+  }
+  function guestDecline(token, bidId) { return guestFn({ action: "decline", token: token, bid_id: bidId }); }
+  // Creates the homeowner's account (to hire). Returns { ok, email } or { exists, email } when the email already has an account.
+  function guestRegister(token, password, contact) { return guestFn(Object.assign({ action: "register", token: token, password: password }, contact)); }
+  function guestLinks(email) { return guestFn({ action: "links", email: email }); }
+  // After logging in: take over confirmed listings made with this email
+  function claimGuest() { return rpc("claim_guest_projects", {}); }
   function acceptBid(id) { return rpc("accept_bid", { p_bid: id }); }
   function declineBid(id) { return rpc("decline_bid", { p_bid: id }); }
   async function completeAndReview(projectId, contractorId, rating, text) {
@@ -492,6 +512,7 @@
     startCheckout: startCheckout, openBillingPortal: openBillingPortal, waitForMembership: waitForMembership,
     openProjects: openProjects, sendBid: sendBid, myBids: myBids, saveServiceAreas: saveServiceAreas,
     createProject: createProject, updateProject: updateProject, myProjects: myProjects, myProject: myProject, publicProjects: publicProjects, acceptBid: acceptBid, declineBid: declineBid, completeAndReview: completeAndReview,
+    guestList: guestList, guestView: guestView, guestDecline: guestDecline, guestRegister: guestRegister, guestLinks: guestLinks, claimGuest: claimGuest,
     longDate: longDate, ago: ago,
     payJob: payJob, payoutSetup: payoutSetup, payoutDashboard: payoutDashboard, payoutStatus: payoutStatus,
     estimateFees: estimateFees, money: money, adminList: adminList, adminAct: adminAct,

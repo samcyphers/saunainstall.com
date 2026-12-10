@@ -28,22 +28,22 @@ const releaseOn = (pay: any) => pay?.auto_release_on ? day(pay.auto_release_on) 
 const methodName = (m?: string | null) => m === "card" ? "card" : "bank account (ACH)";
 
 function layout(title: string, intro: string, rows: [string, string][], cta: [string, string] | null, foot: string, after = "") {
-  const table = rows.map(([k, v]) => `<tr><td style="padding:6px 0;color:#8A8071;font-size:14px;width:44%;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font-size:14px;font-weight:600;color:#272019">${v}</td></tr>`).join("");
-  const button = cta ? `<a href="${cta[1]}" style="display:inline-block;margin-top:22px;background:#8A5424;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:13px 22px;border-radius:10px">${esc(cta[0])}</a>` : "";
-  return `<!doctype html><html><body style="margin:0;background:#FCF8F1;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#272019">
+  const table = rows.map(([k, v]) => `<tr><td style="padding:6px 0;color:#7B8595;font-size:14px;width:44%;vertical-align:top">${esc(k)}</td><td style="padding:6px 0;font-size:14px;font-weight:600;color:#121A26">${v}</td></tr>`).join("");
+  const button = cta ? `<a href="${cta[1]}" style="display:inline-block;margin-top:22px;background:#1D4F7C;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:13px 22px;border-radius:10px">${esc(cta[0])}</a>` : "";
+  return `<!doctype html><html><body style="margin:0;background:#F5F7FA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#121A26">
 <div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<div style="font-weight:800;font-size:18px;letter-spacing:-.01em;margin-bottom:18px">sauna<span style="color:#8A5424">install</span></div>
-<div style="background:#FFFDF9;border:1px solid #E4D8C5;border-radius:16px;padding:26px">
+<div style="font-weight:800;font-size:18px;letter-spacing:-.01em;margin-bottom:18px">sauna<span style="color:#1D4F7C">install</span></div>
+<div style="background:#FFFFFF;border:1px solid #DBE2EA;border-top:6px solid #F08A3C;border-radius:16px;padding:26px">
 <h1 style="font-size:22px;line-height:1.25;margin:0 0 10px">${esc(title)}</h1>
-<p style="font-size:15px;line-height:1.55;color:#4A4136;margin:0 0 14px">${intro}</p>
-<table style="width:100%;border-collapse:collapse;border-top:1px solid #E4D8C5;margin-top:6px">${table}</table>
+<p style="font-size:15px;line-height:1.55;color:#2B3646;margin:0 0 14px">${intro}</p>
+<table style="width:100%;border-collapse:collapse;border-top:1px solid #DBE2EA;margin-top:6px">${table}</table>
 ${after}
 ${button}
 </div>
-<p style="font-size:12.5px;color:#8A8071;line-height:1.5;margin:18px 4px 0">${foot} Questions? Reply to this email or write to ${SUPPORT}.<br>Sauna Install LLC · <a href="${SITE}/privacy" style="color:#8A8071">Privacy</a> · <a href="${SITE}/terms" style="color:#8A8071">Terms</a></p>
+<p style="font-size:12.5px;color:#7B8595;line-height:1.5;margin:18px 4px 0">${foot} Questions? Reply to this email or write to ${SUPPORT}.<br>Sauna Install LLC · <a href="${SITE}/privacy" style="color:#7B8595">Privacy</a> · <a href="${SITE}/terms" style="color:#7B8595">Terms</a></p>
 </div></body></html>`;
 }
-const note = (html: string) => `<p style="font-size:13.5px;line-height:1.55;color:#4A4136;background:#F4ECE0;border-radius:10px;padding:12px 14px;margin:16px 0 0">${html}</p>`;
+const note = (html: string) => `<p style="font-size:13.5px;line-height:1.55;color:#2B3646;background:#E6EDF5;border-radius:10px;padding:12px 14px;margin:16px 0 0">${html}</p>`;
 
 async function send(to: string, subject: string, html: string, idem: string, replyTo?: string) {
   if (!to) return { skipped: "no recipient" };
@@ -67,9 +67,47 @@ async function load(bidId: string) {
     admin.from("contractors").select("*").eq("id", bid.contractor_id).single(),
     admin.from("profiles").select("*").eq("id", bid.contractor_id).single(),
   ]);
-  const { data: owner } = await admin.from("profiles").select("*").eq("id", project.owner_id).single();
-  return { bid, project, contractor, cProfile, owner };
+  return { bid, project, contractor, cProfile, owner: await ownerOf(project) };
 }
+// Homeowner contact: their profile, or for a project listed without an account, the guest listing (with its secret link)
+async function ownerOf(project: any) {
+  if (project.owner_id) {
+    const { data } = await admin.from("profiles").select("*").eq("id", project.owner_id).single();
+    return { ...data, link: `${SITE}/list-project?login=1` };
+  }
+  const { data: g } = await admin.from("guest_listings").select("*").eq("project_id", project.id).single();
+  if (!g) throw new Error("no owner for project " + project.id);
+  return { email: g.email, first_name: g.first_name, last_name: g.last_name, phone: g.phone, guest: true, link: `${SITE}/list-project?p=${g.token}` };
+}
+
+async function guestConfirm(projectId: string) {
+  const { data: project } = await admin.from("projects").select("*").eq("id", projectId).single();
+  if (!project) throw new Error("project not found");
+  const o = await ownerOf(project);
+  if (!o.guest) return { skipped: "has account" };
+  return send(o.email, "Confirm your email to post your sauna project",
+    layout("One click to post your project.", `Hi ${esc(o.first_name || "there")}, confirm your email and your ${esc(projName(project).toLowerCase())} goes live to installers near ${esc(place(project))}.`,
+      [["Project", esc(projName(project))], ["Location", esc(place(project))], ["Install date", day(project.install_date)]],
+      ["Confirm & post my project", o.link],
+      "Didn't list a project on saunainstall? Ignore this email and nothing will be posted.",
+      note("Keep this email. The same button opens your proposals any time. No account or password needed until you hire an installer.")),
+    `guest-confirm-${project.id}`);
+}
+
+async function guestLinks(email: string) {
+  const { data: rows } = await admin.from("guest_listings").select("project_id,token,first_name").eq("email", String(email).trim().toLowerCase()).order("created_at", { ascending: false }).limit(10);
+  if (!rows || !rows.length) return { skipped: "none" };
+  const { data: projects } = await admin.from("projects").select("*").in("id", rows.map((r: any) => r.project_id)).is("owner_id", null).neq("status", "cancelled");
+  if (!projects || !projects.length) return { skipped: "none open" };
+  const tok: Record<string, string> = {};
+  rows.forEach((r: any) => tok[r.project_id] = r.token);
+  const list = projects.map((p: any) => [projName(p) + " · " + place(p), `<a href="${SITE}/list-project?p=${tok[p.id]}" style="color:#1D4F7C">Open my proposals</a>`] as [string, string]);
+  return send(email, "Your saunainstall project link",
+    layout("Here's the link to your project.", `Hi ${esc(rows[0].first_name || "there")}, open your project below to see proposals from installers.`,
+      list, null, "You asked for this link on saunainstall. If you didn't, you can ignore this email."),
+    `guest-links-${email}-${Math.floor(Date.now() / 600000)}`);
+}
+
 async function loadPayment(paymentId: string) {
   const { data: pay } = await admin.from("payments").select("*").eq("id", paymentId).single();
   if (!pay) throw new Error("payment not found");
@@ -82,8 +120,8 @@ async function bidCreated(bidId: string) {
   return send(owner.email, `New proposal: ${company} bid ${money(bid.amount)} on your sauna install`,
     layout("You have a new proposal.", `Hi ${esc(owner.first_name || "there")}, <b>${esc(company)}</b> sent a fixed-price proposal for your ${esc(projName(project).toLowerCase())}.`,
       [["Installer", esc(company)], ["Price", money(bid.amount)], ["Proposed start", day(bid.start_date)], ["Notes", esc(bid.note || "—")]],
-      ["Review proposals", `${SITE}/list-project?login=1`],
-      "You're receiving this because you listed a sauna project on saunainstall."),
+      ["Review proposals", owner.link],
+      "You're receiving this because you listed a sauna project on saunainstall." + (owner.guest ? " You'll create a free account only when you hire." : "")),
     `bid-created-${bid.id}`);
 }
 
@@ -99,7 +137,7 @@ async function bidStatus(bidId: string, status: string) {
     return send(cProfile.email, `You're hired: ${job} in ${project.city || project.zip}`,
       layout("You won the job.", `Hi ${esc(name)}, ${esc(ownerName)} accepted your ${money(amt)} proposal. Reach out to schedule the install. Start work once the homeowner's payment is secured.`,
         [["Project", esc(job)], ["Location", esc(place(project))], ["Install date", day(project.install_date)], ["Proposed start", day(bid.start_date)],
-         ["Homeowner", esc(ownerName)], ["Email", `<a href="mailto:${esc(owner.email)}" style="color:#8A5424">${esc(owner.email)}</a>`], ["Phone", esc(owner.phone || "—")],
+         ["Homeowner", esc(ownerName)], ["Email", `<a href="mailto:${esc(owner.email)}" style="color:#1D4F7C">${esc(owner.email)}</a>`], ["Phone", esc(owner.phone || "—")],
          ["Job price", money(amt)],
          ["Processing fee", `${money(bankFee(amt))} if paid by bank · ${money(cardFee(amt))} if paid by card`],
          ["Your payout", `${money(amt - bankFee(amt))} by bank · ${money(amt - cardFee(amt))} by card`]],
@@ -254,6 +292,8 @@ Deno.serve(async (req) => {
       case "payment_failed": out = await paymentFailed(job.payment_id); break;
       case "payout_sent": out = await payoutSent(job.payment_id); break;
       case "dispute_alert": out = await disputeAlert(job.payment_id, job.dispute_status, job.reason); break;
+      case "guest_confirm": out = await guestConfirm(job.project_id); break;
+      case "guest_links": out = await guestLinks(job.email); break;
       case "test": out = await sample(job.to); break;
       default: return new Response("Unknown job", { status: 400 });
     }

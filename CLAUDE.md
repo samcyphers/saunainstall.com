@@ -5,7 +5,7 @@ A static marketing + flow prototype for saunainstall.com, a marketplace connecti
 
 ## Files
 - `index.html` — homepage (served at `/`)
-- `list-project.html` — sauna owner flow (served at `/list-project`): account sign-up → list project → thank-you → owner login (`#login`) → owner dashboard with proposals
+- `list-project.html` — sauna owner flow (served at `/list-project`): project details → name + email (no account) → check your email → emailed link opens proposals → create account to hire; owner login (`#login`) → owner dashboard with proposals
 - `contractors.html` — contractor flow (served at `/contractors`): pricing ($24.99/mo, first month free, unlimited bids) → sign-up → find projects by zip/city → payment (Stripe Checkout) → bid on project → contractor login (`#login`) → dashboard
 - `privacy.html`, `terms.html` — Privacy Policy and Terms of Service for Sauna Install LLC (served at `/privacy` and `/terms`). Plain static pages (not design-tool bundles); keep in sync with the Google Docs drafts in the saunainstall-site Drive folder.
 - `team.html` — staff page (served at `/team`, not linked anywhere on the site, noindex) for held job payments: release, hold, cancel & refund. Only emails in the Supabase table `private.admin_emails` (info@saunainstall.com) can use it.
@@ -74,6 +74,11 @@ The user will download a new version of the three `.html` files from the design 
   python3 tools/unpack.py contractors.html /tmp/c.b.html && python3 tools/wire-badges.py contractors /tmp/c.b.html /tmp/c.c.html && python3 tools/repack.py contractors.html /tmp/c.c.html
   for p in contractors:contractors homeowner:list-project; do k=${p%%:*}; f=${p#*:}; python3 tools/unpack.py $f.html /tmp/$k.l.html && python3 tools/wire-lake.py $k /tmp/$k.l.html /tmp/$k.m.html && python3 tools/repack.py $f.html /tmp/$k.m.html; done
   ```
+  Then the homepage below the hero and the email-only owner listing:
+  ```
+  python3 tools/unpack.py index.html /tmp/i.w.html && python3 tools/wire-below.py /tmp/i.w.html /tmp/i.x2.html && python3 tools/repack.py index.html /tmp/i.x2.html
+  python3 tools/unpack.py list-project.html /tmp/h.w.html && python3 tools/wire-guest.py /tmp/h.w.html /tmp/h.x2.html && python3 tools/repack.py list-project.html /tmp/h.x2.html
+  ```
   Last, the brand colors (Lake palette, chosen Dec 2026), on every exported bundle:
   ```
   for f in index.html contractors.html list-project.html; do python3 tools/recolor.py lake $f $f.tmp && mv $f.tmp $f; done
@@ -88,13 +93,15 @@ The user will download a new version of the three `.html` files from the design 
 - Terms of Service Section 07 is the 100% Satisfaction Guarantee and Section 05 "Credentials and badges": contractors do NOT need a license, insurance or bond to join; those who send proof on /credentials get Licensed / Insured / Bonded badges after staff approve it on /team; keep the homepage guarantee card, trust row and FAQ in line with them.
 - Site-wide look = the saunainstall design system "Lake Night" (Claude design system artifact https://claude.ai/artifact/Pdht2ZjukqUSXGDHVaQZSY): navy #0E2236 header and title bands with dot texture and glows, Hanken Grotesk 800 headlines, white cards with a 6px orange top edge, orange primary action with ink text. Plain pages get it from `python3 tools/wire-plain.py support.html privacy.html terms.html projects.html resources.html reset-password.html team.html` (`<style id="si-lake">`); the two flows from `tools/wire-lake.py` (navy header, orange primary buttons, orange card edges; the runtime renders inline colors as rgb(), so its selectors use rgb()). New plain pages: copy `credentials.html`'s structure.
 - Design rules for new pages and edits: no italic accent words in headings, no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
+- `tools/wire-below.py`: homepage below the hero (approved Dec 10, 2026): how it works, "Your money stays protected" band with the guarantee card, what we install (real photos), "Pick the right installer" (badges explained, example proposal), for installers, FAQ (`<details>`), final call to action, footer. CSS in `<style id="si-below">`. No made-up installers, reviews or stats.
+- Email-only listing (`tools/wire-guest.py` + Supabase function `guest`, table `public.guest_listings`): owners list a project with name and email only (phone optional), no account. The project is saved with `owner_id` null and status `unconfirmed`; the email holds a secret link (`/list-project?p=<token>`) that confirms the email (status → `open`), and later opens the proposals. Hire or Edit from the link asks for a password: `guest` action `register` creates the account (email already proven) and takes over every confirmed guest listing with that email. Logging in also takes them over (`public.claim_guest_projects()`). The login page has "Email me my link" (`guest` action `links`). `notify` sends `guest_confirm` / `guest_links` and sends new-proposal emails for guest projects to the guest email with the link. The token is never returned to the browser that lists the project.
 - Homeowners can list many projects on one account (e.g. a spa with several saunas): the dashboard shows a project switcher when there is more than one, "List another project" starts a blank listing, and "Edit project details" updates the same project.
 
 ## Job payments (Stripe Connect)
 - Homeowners pay the accepted bid price through saunainstall when they hire (bank account shown first as recommended, or card) — Supabase edge function `job-payments` (action `pay`) creates a Stripe Checkout Session; payment state lives in the `payments` table.
 - saunainstall holds the payment until it is released by: the homeowner's star rating (trigger on `reviews`), auto-release 7 days after the later of the install date and the installer's start date (`payments.auto_release_on`), or an admin on `/team`. Admins can also put a payment on hold or cancel & refund (price minus Stripe's fee). Card disputes put unreleased payments on hold automatically.
 - Platform Stripe payouts must be **manual** so held money stays in the Stripe balance; withdraw only the "Safe to withdraw" amount shown on `/team`.
-- Edge function sources live in `supabase/functions/` (job-payments, stripe-webhook, notify); deploy them with the Supabase tools, not Vercel.
+- Edge function sources live in `supabase/functions/` (job-payments, stripe-webhook, notify, guest); deploy them with the Supabase tools, not Vercel.
 - Separate charges and transfers: the platform collects the payment, then transfers price minus the exact Stripe fee to the contractor's Express connected account (Sauna Install pays Connect account/payout fees and is liable for negative balances). Contractors set up payouts from their dashboard (`connect_link` / `connect_status` / `connect_dashboard`).
 - `stripe-webhook` records payment success/processing/failure, disputes and refunds; `notify` emails reminders, receipts, payout notices and dispute alerts (source in `supabase/functions/notify/`, not deployed by Vercel).
 - Database schedules (pg_cron): `payment-reminders` (pay-to-confirm email 24h after hiring if unpaid; rate-&-release email the day after the job date) and `release-payouts` (hourly: flags due auto-releases, then sends every released payout that hasn't gone out).
