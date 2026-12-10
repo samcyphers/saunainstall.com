@@ -69,6 +69,12 @@
     <div class="filters" id="filters"></div>
     <div class="card" id="list"><p class="muted">Loading…</p></div>
     <div class="err" id="appErr"></div>
+
+    <h1 style="margin-top:36px">Contractor credentials</h1>
+    <p class="muted">Optional license, insurance and bond documents. Approve one to show its badge (Licensed, Insured, Bonded) on that contractor's proposals until the expiration date.</p>
+    <div class="filters" id="cfilters"></div>
+    <div class="card" id="clist"><p class="muted">Loading…</p></div>
+    <div class="err" id="credErr"></div>
   </section>
 </main>
 <script src="/js/si.js"></script>
@@ -185,11 +191,69 @@
   });
   $("pass").addEventListener("keydown", function (e) { if (e.key === "Enter") login(); });
 
+
+  // ---------- contractor credentials ----------
+  var creds = [], cfilter = "pending";
+  var CKIND = { license: "License", insurance: "Insurance", bond: "Bond" };
+  var CFILTERS = [["pending", "To review"], ["approved", "Approved"], ["rejected", "Not approved"], ["all", "All"]];
+  function cday(d) { return d ? SI.longDate(d.slice(0, 10)) : ""; }
+  function crender() {
+    $("cfilters").innerHTML = CFILTERS.map(function (f) {
+      var n = f[0] === "all" ? creds.length : creds.filter(function (c) { return c.status === f[0]; }).length;
+      return '<button data-cf="' + f[0] + '" class="' + (f[0] === cfilter ? "on" : "") + '">' + f[1] + " (" + n + ")</button>";
+    }).join("");
+    var rows = creds.filter(function (c) { return cfilter === "all" || c.status === cfilter; });
+    if (!rows.length) { $("clist").innerHTML = '<p class="muted">Nothing here.</p>'; return; }
+    var today = new Date().toISOString().slice(0, 10);
+    $("clist").innerHTML = rows.map(function (c) {
+      var expired = c.expires_on && c.expires_on < today;
+      var pill = c.status === "approved" ? (expired ? '<span class="pill bad">Expired</span>' : '<span class="pill ok">Approved</span>')
+        : c.status === "rejected" ? '<span class="pill bad">Not approved</span>' : '<span class="pill warn">To review</span>';
+      var acts = c.status === "pending"
+        ? '<label style="margin:0">Expiration date<input type="date" data-exp="' + c.id + '" value="' + (c.expires_on || "") + '"></label>' +
+          '<button class="primary" data-ca="approve" data-id="' + c.id + '">Approve ' + CKIND[c.kind] + ' badge</button>' +
+          '<button class="danger" data-ca="reject" data-id="' + c.id + '">Not approved</button>'
+        : '<button data-ca="reopen" data-id="' + c.id + '">' + (c.status === "approved" ? "Revoke badge" : "Approve instead") + '</button>';
+      return '<div class="pay"><div><b>' + esc(c.business_name || c.contact_name || "Contractor") + '</b> ' + pill +
+        '<div class="muted"><small>' + esc([c.contact_name, c.email, c.phone].filter(Boolean).join(" · ")) + '</small></div>' +
+        '<div style="margin-top:6px"><b>' + CKIND[c.kind] + '</b> · ' + esc([c.issuer, c.number].filter(Boolean).join(" · ") || "no details given") + '</div>' +
+        '<small class="muted">Sent ' + cday(c.created_at) + (c.expires_on ? " · expires " + cday(c.expires_on) : "") + (c.review_note ? " · Note: " + esc(c.review_note) : "") + '</small></div>' +
+        '<div><button data-cfile="' + esc(c.file_path) + '">Open document</button><div><small class="muted">' + esc(c.file_name || "") + '</small></div></div>' +
+        '<div class="actions">' + acts + '</div></div>';
+    }).join("");
+  }
+  function cload() {
+    return SI.adminCredentials().then(function (r) { creds = r || []; crender(); })
+      .catch(function (e) { $("clist").innerHTML = ""; $("credErr").textContent = SI.friendly(e); });
+  }
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest("[data-cf]");
+    if (f) { cfilter = f.getAttribute("data-cf"); crender(); return; }
+    var o = e.target.closest("[data-cfile]");
+    if (o) {
+      var w = window.open("", "_blank");
+      SI.credentialFileUrl(o.getAttribute("data-cfile")).then(function (u) { if (w) w.location = u; else window.location = u; })
+        .catch(function (err) { if (w) w.close(); $("credErr").textContent = SI.friendly(err); });
+      return;
+    }
+    var a = e.target.closest("[data-ca]");
+    if (!a) return;
+    var id = a.getAttribute("data-id"), act = a.getAttribute("data-ca"), c = creds.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    var approve = act === "approve" || (act === "reopen" && c.status !== "approved");
+    var expEl = document.querySelector('[data-exp="' + id + '"]'), exp = expEl ? expEl.value : null;
+    if (approve && c.kind !== "license" && !exp && !c.expires_on) { $("credErr").textContent = "Add the expiration date from the document before approving."; return; }
+    var note = approve ? "" : window.prompt("Why isn't it approved? The contractor sees this note.", act === "reopen" ? "Badge revoked." : "");
+    if (note === null) return;
+    a.disabled = true; $("credErr").textContent = "";
+    SI.adminReviewCredential(id, approve, exp, note).then(cload).catch(function (err) { a.disabled = false; $("credErr").textContent = SI.friendly(err); });
+  });
   function start() {
     return SI.session().then(function (s) {
       if (!s) { show("login"); return; }
       $("who").innerHTML = esc(s.user.email) + ' · <button data-si-logout style="min-height:0;padding:4px 8px;font-size:13px">Log out</button>';
       show("app");
+      cload();
       return load();
     });
   }

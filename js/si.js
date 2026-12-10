@@ -301,11 +301,19 @@
       var rv = await rest("reviews?select=contractor_id,rating&contractor_id=in.(" + ids.join(",") + ")");
       rv.forEach(function (r) { var x = stats[r.contractor_id] || (stats[r.contractor_id] = { n: 0, sum: 0 }); x.n++; x.sum += r.rating; });
     }
+    var badges = {};
+    if (ids.length) {
+      try {
+        var bd = await rpc("contractor_badges", { p_ids: ids });
+        (bd || []).forEach(function (r) { (badges[r.contractor_id] || (badges[r.contractor_id] = {}))[r.kind] = true; });
+      } catch (e) {}
+    }
     var proposals = bids.map(function (b) {
-      var c = b.contractor || {}, st = stats[b.contractor_id];
+      var c = b.contractor || {}, st = stats[b.contractor_id], bg = badges[b.contractor_id] || {};
       var rating = st ? (st.sum / st.n).toFixed(1) + " ★ (" + st.n + (st.n === 1 ? " review)" : " reviews)") : "New on saunainstall";
       return { id: b.id, company: c.business_name || "Independent installer", meta: [place(c.city, "", c.state), rating, "sent " + ago(b.created_at)].filter(Boolean).join(" · "),
-        amount: Number(b.amount), start: shortDate(b.start_date), rating: "Verified contractor", note: b.note || "No additional notes.", status: b.status, contractorId: b.contractor_id };
+        amount: Number(b.amount), start: shortDate(b.start_date), rating: "", note: b.note || "No additional notes.", status: b.status, contractorId: b.contractor_id,
+        licensed: !!bg.license, insured: !!bg.insurance, bonded: !!bg.bond };
     });
     var review = null;
     if (p.status === "completed") { var rr = await rest("reviews?select=rating&project_id=eq." + p.id); review = rr[0] || null; }
@@ -442,6 +450,42 @@
     if (load() && !getRole()) setTimeout(function () { me().catch(function () {}); }, 0);
   }
 
+
+  // ---------- credentials (optional license / insurance / bond; verified ones show as badges) ----------
+  function myCredentials() { return rest("contractor_credentials?select=*&order=created_at.desc"); }
+  async function submitCredential(kind, file, fields) {
+    if (!file) throw SIError("Choose a file to upload.", "user");
+    if (file.size > 10 * 1024 * 1024) throw SIError("That file is over 10 MB. Upload a smaller PDF or photo.", "user");
+    var s = await session();
+    if (!s) throw SIError("Please log in again.", "no_session");
+    var ext = ((file.name || "").split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "pdf";
+    var path = s.user.id + "/" + kind + "-" + Date.now() + "." + ext;
+    var res = await fetch(URL + "/storage/v1/object/credentials/" + path, {
+      method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + s.access_token, "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" }, body: file });
+    if (!res.ok) {
+      var txt = ""; try { txt = (await res.json()).message || ""; } catch (e) {}
+      throw SIError(/mime|type/i.test(txt) ? "Upload a PDF, JPG, PNG or HEIC file." : /size|large/i.test(txt) ? "That file is over 10 MB." : "The upload didn't go through. Please try again.", "user");
+    }
+    fields = fields || {};
+    var rows = await rest("contractor_credentials", { method: "POST", headers: { Prefer: "return=representation" }, body: {
+      contractor_id: s.user.id, kind: kind, file_path: path, file_name: (file.name || "").slice(0, 200),
+      issuer: (fields.issuer || "").trim() || null, number: (fields.number || "").trim() || null, expires_on: fields.expires || null } });
+    return rows && rows[0];
+  }
+  async function removeCredential(row) {
+    await rest("contractor_credentials?id=eq." + row.id, { method: "DELETE" });
+    try { await authed("/storage/v1/object/credentials/" + row.file_path, { method: "DELETE" }); } catch (e) {}
+  }
+  function badgesFor(ids) { return ids && ids.length ? rpc("contractor_badges", { p_ids: ids }) : Promise.resolve([]); }
+  function adminCredentials() { return rpc("admin_credentials"); }
+  function adminReviewCredential(id, approve, expires, note) {
+    return rpc("admin_review_credential", { p_id: id, p_approve: !!approve, p_expires: expires || null, p_note: note || null });
+  }
+  async function credentialFileUrl(path) {
+    var d = await authed("/storage/v1/object/sign/credentials/" + path, { method: "POST", body: { expiresIn: 600 } });
+    return URL + "/storage/v1" + (d.signedURL || d.signedUrl);
+  }
+
   window.SI = {
     session: session, signUp: signUp, signIn: signIn, signOut: signOut, resetPassword: resetPassword,
     me: me, role: activeRole, isActive: isActive, friendly: friendly, wantsLogin: wantsLogin,
@@ -450,6 +494,8 @@
     createProject: createProject, updateProject: updateProject, myProjects: myProjects, myProject: myProject, publicProjects: publicProjects, acceptBid: acceptBid, declineBid: declineBid, completeAndReview: completeAndReview,
     longDate: longDate, ago: ago,
     payJob: payJob, payoutSetup: payoutSetup, payoutDashboard: payoutDashboard, payoutStatus: payoutStatus,
-    estimateFees: estimateFees, money: money, adminList: adminList, adminAct: adminAct
+    estimateFees: estimateFees, money: money, adminList: adminList, adminAct: adminAct,
+    myCredentials: myCredentials, submitCredential: submitCredential, removeCredential: removeCredential, badgesFor: badgesFor,
+    adminCredentials: adminCredentials, adminReviewCredential: adminReviewCredential, credentialFileUrl: credentialFileUrl
   };
 })();
