@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Homepage content fixes, run after wire-site.py (and before recolor.py, which sets the final colors):
   - removes the "4.9 avg rating" and "2,400+ saunas installed" hero stats (not real figures)
-  - hero headline: "Professional Sauna Installation & Assembly"
+  - hero headline: "Professional Nationwide Sauna Installation & Assembly"
   - trust line under the hero form: "Licensed, Insured & Bonded Professionals"
   - brand row: "Our installers assemble" + the brands, scrolling one after another (a ticker);
     names as each brand spells them. Swap in logo images once the logo files are on hand.
@@ -51,7 +51,7 @@ if "4.9 avg" in t or "2,400+" in t:
 
 # hero headline
 EM = "<em style=\"font-family: 'Newsreader', serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; color: #8A5424;\">%s</em>"
-HEADLINE = "Professional Sauna Installation &amp; Assembly"
+HEADLINE = "Professional Nationwide Sauna Installation &amp; Assembly"
 t, n = re.subn(r'(<h1 style="margin: 20px 0 0; font-size: clamp\(40px, 5\.4vw, 67px\);[^"]*">).*?(</h1>)',
                lambda m: m.group(1) + HEADLINE + m.group(2), t, count=1, flags=re.S)
 if n != 1:
