@@ -68,6 +68,7 @@ The user will download a new version of the three `.html` files from the design 
   python3 tools/unpack.py index.html /tmp/i.p.html && python3 tools/wire-purchase.py index /tmp/i.p.html /tmp/i.q.html && python3 tools/repack.py index.html /tmp/i.q.html
   python3 tools/unpack.py list-project.html /tmp/h.p.html && python3 tools/wire-purchase.py homeowner /tmp/h.p.html /tmp/h.q.html && python3 tools/wire-stripe.py homeowner /tmp/h.q.html /tmp/h.r.html && python3 tools/repack.py list-project.html /tmp/h.r.html
   python3 tools/unpack.py contractors.html /tmp/c.p.html && python3 tools/wire-stripe.py contractors /tmp/c.p.html /tmp/c.q.html && python3 tools/repack.py contractors.html /tmp/c.q.html
+  python3 tools/unpack.py index.html /tmp/i.h.html && python3 tools/wire-hero.py /tmp/i.h.html /tmp/i.k.html && python3 tools/repack.py index.html /tmp/i.k.html
   ```
   Last, the brand colors (Lake palette, chosen Dec 2026), on every exported bundle:
   ```
@@ -78,6 +79,7 @@ The user will download a new version of the three `.html` files from the design 
 - `tools/wire-home.py`: homepage hero shows no rating or install-count stats; the brand row lists the brands our installers assemble (`BRANDS` in the script; text names until logo files are on hand).
 - `tools/wire-trust.py`: tap-to-call (360) 797-9041 in every header (`PHONE_*` in the script; plain pages have it as `a.call`), no italic serif accents anywhere, and on the homepage the 100% Satisfaction Guarantee card (shield) on the hero photo plus the trust row (guarantee, payment held, licensed/insured/bonded).
 - `tools/wire-purchase.py`: the homepage hero form asks "Have you purchased a sauna?" (Yes, it's here / Yes, on the way / Not yet) plus ZIP and opens `/list-project?zip=&purchased=`; the owner flow asks the same question at the top of the project step and saves it in `projects.sauna_purchased` (`here` | `on_the_way` | `not_yet`); "Not yet" owners can skip brand and model. The homepage's old pop-up quote form (demo only, saved nothing) is no longer opened.
+- `tools/wire-hero.py`: homepage hero is design A "Lake Night" (chosen Dec 2026): navy hero with dotted texture and orange glow, install photo on a slanted edge, "Nationwide" on an orange highlight, the "Have you purchased a sauna?" card with icon answers, guarantee card on the photo, and a navy header on the homepage (CSS in `<style id="si-hero-a">`). On phones the photo moves below the form.
 - `tools/wire-stripe.py`: "Secure payments by Stripe" badge, linked to stripe.com, only on the two payment steps (contractor membership checkout, homeowner "Pay" box). Stripe's mark terms allow its marks only where Stripe's services are used.
 - Terms of Service Section 07 is the 100% Satisfaction Guarantee and Section 05 the contractor screening (license, insurance, surety bond); keep the homepage guarantee card, trust row and FAQ in line with them.
 - Design rules for new pages and edits: no italic accent words in headings, no eyebrow labels above headings, no arrows in buttons or links, no placeholder text in form fields.
