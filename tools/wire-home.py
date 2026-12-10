@@ -1,58 +1,73 @@
 #!/usr/bin/env python3
-"""Homepage content fixes, run after wire-site.py:
-  - removes the "4.9 avg rating" and "2,400+ saunas installed" hero stats (not real figures yet)
-  - fills the brand row with the sauna brands our installers assemble (names as text; swap in
-    logo images once the brands' logo files are on hand)
+"""Homepage content fixes, run after wire-site.py (and before recolor.py, which sets the final colors):
+  - removes the "4.9 avg rating" and "2,400+ saunas installed" hero stats (not real figures)
+  - trust line under the hero form: "Licensed, Insured & Bonded Professionals"
+  - brand row: "Our installers assemble" + the brands, scrolling one after another (a ticker);
+    names as each brand spells them. Swap in logo images once the logo files are on hand.
 
 Usage: python3 tools/wire-home.py <in.html> <out.html>
 """
 import re, sys
+from html import escape
 
-BRANDS = ["Golden Designs", "Dynamic Saunas", "SaunaLife", "Maxxus", "SunRay Saunas", "Auroom", "Dundalk LeisureCraft", "Finnmark Designs",
-          "Leil", "Redwood Outdoors", "Sisu Saunas", "Nootka Saunas", "Saunabox", "SunHome Saunas", "Almost Heaven", "Tylo Helo", "Sunlighten", "Clearlight"]
-TRUST = "Licensed, Insured &amp; Bonded Professionals"
+BRANDS = ["Golden Designs", "Dynamic Saunas", "SaunaLife", "Maxxus Saunas", "SunRay Saunas", "Auroom",
+          "Dundalk LeisureCraft", "Finnmark Designs", "Leil Saunas", "Redwood Outdoors", "SISU Saunas",
+          "Nootka Saunas", "SaunaBox", "Sun Home Saunas", "Almost Heaven Saunas", "TylöHelo", "Sunlighten", "Clearlight"]
 LABEL = "Our installers assemble"
+TRUST = "Licensed, Insured &amp; Bonded Professionals"
+
+CSS = ('<style id="si-marquee">'
+       '.si-mq{overflow:hidden;flex:1 1 100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);'
+       'mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}'
+       '.si-mq-track{display:flex;width:max-content;animation:si-mq 60s linear infinite}'
+       '.si-mq:hover .si-mq-track{animation-play-state:paused}'
+       '.si-mq-set{display:flex;align-items:center;gap:40px;padding-right:40px}'
+       '@keyframes si-mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}'
+       '@media (max-width:760px){.si-mq-track{animation-duration:45s}.si-mq-set{gap:28px;padding-right:28px}}'
+       '@media (prefers-reduced-motion:reduce){.si-mq{-webkit-mask-image:none;mask-image:none}.si-mq-track{animation:none;width:auto}'
+       '.si-mq-set{flex-wrap:wrap;gap:6px 22px}.si-mq-set[aria-hidden]{display:none}}'
+       '</style>')
 
 src, dst = sys.argv[1], sys.argv[2]
 t = open(src, encoding="utf-8").read()
 misses = []
 
-# hero stats: drop the rating and install count (and the dot after each), keep "Licensed & insured pros"
+# styles for the ticker, in the page head
+t = re.sub(r'<style id="si-marquee">.*?</style>', "", t, flags=re.S)
+anchor = '<style id="si-phone-header">'
+if anchor in t:
+    t = t.replace(anchor, CSS + anchor, 1)
+else:
+    misses.append("head: no si-phone-header style to anchor the ticker CSS")
+
+# hero stats: drop the rating and install count (and the dot after each)
 dot = r'\s*<span style="width: 4px; height: 4px; border-radius: 50%; background: #[0-9A-Fa-f]{6};"></span>'
 for pat in [r'\s*<span[^>]*><span[^>]*>★★★★★</span> 4\.9 avg rating</span>' + dot,
             r'\s*<span[^>]*>2,400\+ saunas installed</span>' + dot]:
-    t, n = re.subn(pat, "", t)
-    if n != 1 and ("4.9 avg" in t or "2,400+" in t):
-        misses.append("stat: " + pat[:40])
+    t = re.sub(pat, "", t)
+if "4.9 avg" in t or "2,400+" in t:
+    misses.append("hero stats still present")
 
-# brand row
-pill = r'<span style="font-family: ui-monospace, monospace;[^"]*">BRAND LOGO</span>'
-found = len(re.findall(pill, t))
-if found:
-    names = "\n          ".join(
-        '<span style="font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: #6B6253; white-space: nowrap; padding: 6px 0;">%s</span>' % b
-        for b in BRANDS)
-    t = re.sub(r'(?:' + pill + r'\s*)+', names + "\n        ", t, count=1)
-    t = t.replace(">Trained on the brands you buy<", ">" + LABEL + "<")
-    t = t.replace('<div style="display: flex; gap: 14px; flex-wrap: wrap; flex: 1;">',
-                  '<div style="display: flex; gap: 6px 22px; flex-wrap: wrap; flex: 1 1 100%; align-items: center;">', 1)
-else:
-    row = re.search(r'(<div style="display: flex; gap: 6px 22px; flex-wrap: wrap; flex: 1 1 100%; align-items: center;">)(.*?)(</div>)', t, re.S)
-    if not row:
-        misses.append("brand row: no BRAND LOGO placeholders and no brand-name row")
-    else:
-        names = "\n          ".join(
-            '<span style="font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: #6B6253; white-space: nowrap; padding: 6px 0;">%s</span>' % b
-            for b in BRANDS)
-        t = t[:row.start(2)] + "\n          " + names + "\n        " + t[row.end(2):]
-
-# trust line under the hero form
 t, n = re.subn(r'>Licensed &amp; insured pros<|>Licensed, Insured &amp; Bonded Professionals<', ">" + TRUST + "<", t)
 if n != 1:
     misses.append("trust line found %dx" % n)
 
+# brand row: replace whatever sits after the label (placeholders, a names row or an older ticker)
+item = '<span style="font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: #6B6253; white-space: nowrap;">%s</span>'
+names = "".join(item % escape(b) for b in BRANDS)
+ticker = ('<div class="si-mq" role="region" aria-label="Sauna brands our installers assemble"><div class="si-mq-track">'
+          '<div class="si-mq-set">' + names + '</div><div class="si-mq-set" aria-hidden="true">' + names + '</div></div></div>')
+row = re.compile(r'(<span[^>]*>(?:Trained on the brands you buy|' + re.escape(LABEL) + r')</span>\s*)'
+                 r'(<div class="si-mq".*?</div></div></div>|<div style="display: flex; gap:[^"]*">.*?</div>)', re.S)
+m = row.search(t)
+if not m:
+    misses.append("brand row not found")
+else:
+    label = re.sub(r'>[^<]*</span>', '>' + LABEL + '</span>', m.group(1), count=1)
+    t = t[:m.start()] + label + ticker + t[m.end():]
 t = t.replace('padding: 22px 28px; display: flex; align-items: center; gap: 30px; flex-wrap: wrap;',
               'padding: 22px 28px; display: flex; align-items: center; gap: 10px 30px; flex-wrap: wrap;', 1)
+
 open(dst, "w", encoding="utf-8").write(t)
 if misses:
     sys.exit("MISSES:\n  " + "\n  ".join(misses))
