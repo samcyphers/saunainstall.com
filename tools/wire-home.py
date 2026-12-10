@@ -51,7 +51,7 @@ if "4.9 avg" in t or "2,400+" in t:
 
 # hero headline
 EM = "<em style=\"font-family: 'Newsreader', serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; color: #8A5424;\">%s</em>"
-HEADLINE = "Professional " + EM % "Sauna Installation" + " &amp; Assembly"
+HEADLINE = "Professional Sauna Installation &amp; Assembly"
 t, n = re.subn(r'(<h1 style="margin: 20px 0 0; font-size: clamp\(40px, 5\.4vw, 67px\);[^"]*">).*?(</h1>)',
                lambda m: m.group(1) + HEADLINE + m.group(2), t, count=1, flags=re.S)
 if n != 1:
