@@ -267,8 +267,10 @@
 
   // ---------- homeowner ----------
   function projectFields(f) {
-    return { sauna_type: f.type || null, brand: f.make || null, model: f.model || null, capacity: f.seats || null,
+    var o = { sauna_type: f.type || null, brand: f.make || null, model: f.model || null, capacity: f.seats || null,
       power: f.power || null, needs_electrician: !!f.elec, install_date: f.date || null, notes: f.notes || null, city: f.city, zip: f.pzip };
+    if (f.purchased) o.sauna_purchased = f.purchased;  // "Have you purchased a sauna?": here | on_the_way | not_yet
+    return o;
   }
   async function createProject(f) {
     var s = await session();

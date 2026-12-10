@@ -72,7 +72,7 @@ if kind == "index":
             'padding: 16px 18px; display: flex; align-items: flex-start; gap: 13px;">'
             + SHIELD_SVG.format(s=40, c="#8A5424") +
             '<div><div style="font-size: 16px; font-weight: 800; letter-spacing: -.01em;">100% Satisfaction Guarantee</div>'
-            '<div style="font-size: 13.5px; line-height: 1.45; color: #6B6253; margin-top: 3px;">Your payment stays with saunainstall until you\'re happy with the install.</div></div></div>')
+            '<div style="font-size: 13.5px; line-height: 1.45; color: #6B6253; margin-top: 3px;">Your payment stays with saunainstall until you\'re happy with the install. <a href="/terms#guarantee" style="color: #8A5424; font-weight: 700; text-decoration: underline; text-underline-offset: 3px;">How it works</a></div></div></div>')
     if "data-si-guarantee" not in t:
         t, n = re.subn(r'<div data-m="fl" style="position: absolute; left: -26px;.*?Northwood Sauna Co\..*?</div>\s*</div>\s*</div>', card, t, count=1, flags=re.S)
         if n != 1:
