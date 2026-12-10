@@ -8,7 +8,9 @@ Usage: python3 tools/wire-home.py <in.html> <out.html>
 """
 import re, sys
 
-BRANDS = ["Golden Designs", "Dynamic Saunas", "SaunaLife", "Maxxus", "SunRay Saunas", "Auroom", "Dundalk LeisureCraft", "Finnmark Designs"]
+BRANDS = ["Golden Designs", "Dynamic Saunas", "SaunaLife", "Maxxus", "SunRay Saunas", "Auroom", "Dundalk LeisureCraft", "Finnmark Designs",
+          "Leil", "Redwood Outdoors", "Sisu Saunas", "Nootka Saunas", "Saunabox", "SunHome Saunas", "Almost Heaven", "Tylo Helo", "Sunlighten", "Clearlight"]
+TRUST = "Licensed, Insured &amp; Bonded Professionals"
 LABEL = "Our installers assemble"
 
 src, dst = sys.argv[1], sys.argv[2]
@@ -33,10 +35,24 @@ if found:
     t = re.sub(r'(?:' + pill + r'\s*)+', names + "\n        ", t, count=1)
     t = t.replace(">Trained on the brands you buy<", ">" + LABEL + "<")
     t = t.replace('<div style="display: flex; gap: 14px; flex-wrap: wrap; flex: 1;">',
-                  '<div style="display: flex; gap: 6px 22px; flex-wrap: wrap; flex: 1 1 320px; align-items: center;">', 1)
-elif not all(b in t for b in BRANDS):
-    misses.append("brand row: no BRAND LOGO placeholders and no brand names")
+                  '<div style="display: flex; gap: 6px 22px; flex-wrap: wrap; flex: 1 1 100%; align-items: center;">', 1)
+else:
+    row = re.search(r'(<div style="display: flex; gap: 6px 22px; flex-wrap: wrap; flex: 1 1 100%; align-items: center;">)(.*?)(</div>)', t, re.S)
+    if not row:
+        misses.append("brand row: no BRAND LOGO placeholders and no brand-name row")
+    else:
+        names = "\n          ".join(
+            '<span style="font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: #6B6253; white-space: nowrap; padding: 6px 0;">%s</span>' % b
+            for b in BRANDS)
+        t = t[:row.start(2)] + "\n          " + names + "\n        " + t[row.end(2):]
 
+# trust line under the hero form
+t, n = re.subn(r'>Licensed &amp; insured pros<|>Licensed, Insured &amp; Bonded Professionals<', ">" + TRUST + "<", t)
+if n != 1:
+    misses.append("trust line found %dx" % n)
+
+t = t.replace('padding: 22px 28px; display: flex; align-items: center; gap: 30px; flex-wrap: wrap;',
+              'padding: 22px 28px; display: flex; align-items: center; gap: 10px 30px; flex-wrap: wrap;', 1)
 open(dst, "w", encoding="utf-8").write(t)
 if misses:
     sys.exit("MISSES:\n  " + "\n  ".join(misses))
