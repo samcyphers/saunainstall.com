@@ -99,7 +99,7 @@ if "class=\"si-hero\"" not in t:
         '    <div class="si-hero-in">\n'
         '      <div class="si-hero-copy">\n'
         '        <h1>Professional <span class="si-hl">Nationwide</span> Sauna Installation &amp; Assembly</h1>\n'
-        '        <p class="si-hero-sub">Installers for barrel, cube, indoor and infrared saunas in all 50 states. Free quotes, and your payment is held until the job is done.</p>\n'
+        '        <p class="si-hero-sub">List your sauna for free with just an email. Compare quotes from installers near you, and pay only when the job&#39;s done right.</p>\n'
         '        <div class="si-card">\n'
         '          <fieldset style="border: 0; margin: 0; padding: 0; min-width: 0;">\n'
         '            <legend>Have you purchased a sauna?</legend>\n'

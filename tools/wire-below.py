@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Homepage below the hero (approved Dec 10, 2026).
+"""Homepage below the hero (approved Dec 10, 2026; Resources cards added Dec 19, 2026).
 
 Replaces everything from <section id="how"> to the end of </footer> in the
 unpacked index template with honest Lake Night sections:
@@ -82,6 +82,14 @@ FAQ = [
     ("Do I have to accept a proposal?",
      "No. There's no obligation. Compare the proposals, ask questions, and hire only if one fits."),
 ]
+RESOURCES = [
+    ("resources-site-prep.jpg", "A cleared, level site with retaining walls, ready for a sauna",
+     "How to Get Your Space Ready Before Your Sauna Arrives"),
+    ("resources-sauna-wiring.jpg", "Outdoor sauna with its heater control box wired on the wall",
+     "What Electrical Work Does a Sauna Heater Need?"),
+    ("resources-outdoor-cabin.jpg", "Finished outdoor cabin sauna with a glass front",
+     "Indoor vs. Outdoor Saunas: What the Install Involves"),
+]
 FOOT = [
     ("Homeowners", [("How it works", "#how"), ("List your project", "/list-project"), ("Questions", "#faq")]),
     ("Installers", [("Join as an installer", "/contractors"), ("Open projects", "/projects"),
@@ -101,6 +109,9 @@ hold = "".join(
 types = "".join(
     '<div class="sb-card sb-type"><img src="/images/%s" alt="%s" loading="lazy"><div><h3>%s</h3><p>%s</p></div></div>'
     % (f, h, h, d) for f, h, d in TYPES)
+res = "".join(
+    '<a class="sb-card sb-type sb-res" href="/resources"><img src="/images/%s" alt="%s" loading="lazy"><div><h3>%s</h3></div></a>'
+    % (f, a, h) for f, a, h in RESOURCES)
 faq = "".join(
     '<details class="sb-q"%s><summary>%s<span class="sb-pm" aria-hidden="true"></span></summary><p>%s</p></details>'
     % (" open" if i == 0 else "", q, a) for i, (q, a) in enumerate(FAQ))
@@ -161,6 +172,12 @@ BLOCK = '''<!-- si-below:start -->
     </div>
   </div></div></section>
 
+  <section id="resources" class="sb-sec sb-top0"><div class="sb-wrap">
+    <h2 class="sb-h2 sb-narrow">Resources</h2>
+    <p class="sb-lead">Guides for getting your sauna ready, wired and built.</p>
+    <div class="sb-grid3">%(res)s</div>
+  </div></section>
+
   <section id="faq" class="sb-sec sb-top0"><div class="sb-wrap sb-faq">
     <div>
       <h2 class="sb-h2">Good to know before you start.</h2>
@@ -183,7 +200,7 @@ BLOCK = '''<!-- si-below:start -->
     </div>
     <div class="sb-fbot"><span>© 2026 Sauna Install LLC</span><span>100%% Satisfaction Guarantee · Payment held until the job is done</span></div>
   </div></footer>
-<!-- si-below:end -->''' % dict(steps=steps, hold=hold, types=types, faq=faq, foot=foot, shield=shield(56),
+<!-- si-below:end -->''' % dict(steps=steps, hold=hold, types=types, res=res, faq=faq, foot=foot, shield=shield(56),
                              lic=pill("Licensed"), ins=pill("Insured"), bond=pill("Bonded"), tel=TEL, phone=PHONE)
 
 NAVYBG = ("radial-gradient(700px 420px at 12% 0%,#1D4F7C 0%,rgba(29,79,124,0) 70%),"
@@ -211,6 +228,7 @@ CSS = ('<style id="si-below">'
        '.sb-guar{padding:28px;border-top:6px solid #F08A3C;color:#121A26;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 70px -24px rgba(0,0,0,.6)}'
        '.sb-guar h3{font-size:26px;line-height:1.1}.sb-guar a{font-weight:800;color:#1D4F7C}'
        '.sb-type{overflow:hidden}.sb-type img{width:100%;height:230px;object-fit:cover;display:block}.sb-type div{padding:18px 20px 22px}'
+       '.sb-res{text-decoration:none;color:inherit;display:block}.sb-res:hover h3{color:#1D4F7C}'
        '.sb-type h3{font-size:19px}.sb-type p{margin-top:6px;font-size:15px;line-height:1.5}'
        '.sb-split-b{grid-template-columns:minmax(0,1fr) 480px}'
        '.sb-pill{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:#1D4F7C;background:#E6EDF5;border:1px solid #C5D0DC;padding:4px 10px 4px 7px;border-radius:999px;white-space:nowrap}'
