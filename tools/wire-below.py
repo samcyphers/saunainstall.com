@@ -84,11 +84,11 @@ FAQ = [
 ]
 RESOURCES = [
     ("resources-site-prep.jpg", "A cleared, level site with retaining walls, ready for a sauna",
-     "How to Get Your Space Ready Before Your Sauna Arrives"),
+     "How to Get Your Space Ready Before Your Sauna Arrives", "/resources/prepare-for-sauna-delivery"),
     ("resources-sauna-wiring.jpg", "Outdoor sauna with its heater control box wired on the wall",
-     "What Electrical Work Does a Sauna Heater Need?"),
+     "What Electrical Work Does a Sauna Heater Need?", "/resources/sauna-heater-electrical"),
     ("resources-outdoor-cabin.jpg", "Finished outdoor cabin sauna with a glass front",
-     "Indoor vs. Outdoor Saunas: What the Install Involves"),
+     "Indoor vs. Outdoor Saunas: What the Install Involves", "/resources/indoor-vs-outdoor-sauna-install"),
 ]
 FOOT = [
     ("Homeowners", [("How it works", "#how"), ("List your project", "/list-project"), ("Questions", "#faq")]),
@@ -110,8 +110,8 @@ types = "".join(
     '<div class="sb-card sb-type"><img src="/images/%s" alt="%s" loading="lazy"><div><h3>%s</h3><p>%s</p></div></div>'
     % (f, h, h, d) for f, h, d in TYPES)
 res = "".join(
-    '<a class="sb-card sb-type sb-res" href="/resources"><img src="/images/%s" alt="%s" loading="lazy"><div><h3>%s</h3></div></a>'
-    % (f, a, h) for f, a, h in RESOURCES)
+    '<a class="sb-card sb-type sb-res" href="%s"><img src="/images/%s" alt="%s" loading="lazy"><div><h3>%s</h3></div></a>'
+    % (u, f, a, h) for f, a, h, u in RESOURCES)
 faq = "".join(
     '<details class="sb-q"%s><summary>%s<span class="sb-pm" aria-hidden="true"></span></summary><p>%s</p></details>'
     % (" open" if i == 0 else "", q, a) for i, (q, a) in enumerate(FAQ))
