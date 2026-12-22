@@ -17,6 +17,7 @@ A static marketing + flow prototype for saunainstall.com, a marketplace connecti
 - `robots.txt`, `sitemap.xml` — search engine files (keep the sitemap in step with public pages).
 - `support.html` — customer support page (served at `/support`); its URL is the customer support URL given to Stripe.
 - `images/` — site photos. Must be deployed; the homepage "What we install" cards load from `/images/`.
+- Stock photo credits: `images/resources-empty-backyard.jpg` is by Giorgio Trovato, Unsplash License (https://unsplash.com/photos/a-grassy-yard-with-a-fence-and-a-house-in-the-background-xink7jYt7hQ). Copyright-free stock is fine; never use AI-made images.
 - `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `site.webmanifest` — site icons (the diamond logo). Every page's `<head>` links them; after a design-tool re-export, re-add the icon `<link>` tags (browsers still fall back to `/favicon.ico`).
 - `vercel.json` — enables clean URLs (`/contractors` instead of `/contractors.html`)
 - `design-source/` — the editable design files these pages were compiled from. Reference only; do NOT deploy this folder.

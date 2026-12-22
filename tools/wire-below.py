@@ -83,7 +83,7 @@ FAQ = [
      "No. There's no obligation. Compare the proposals, ask questions, and hire only if one fits."),
 ]
 RESOURCES = [
-    ("resources-level-base.jpg", "Outdoor sauna on a level gravel base framed with timber",
+    ("resources-empty-backyard.jpg", "Empty backyard with a lawn and wood fence",
      "How to Get Your Space Ready Before Your Sauna Arrives", "/resources/prepare-for-sauna-delivery"),
     ("resources-sauna-wiring.jpg", "Outdoor sauna with its heater control box wired on the wall",
      "What Electrical Work Does a Sauna Heater Need?", "/resources/sauna-heater-electrical"),
